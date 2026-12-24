@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>병리과 Duty</title>
+<meta name="claude:search" content="병리과 교수님 Duty 순번표와 전공의 일정을 자동으로 만들어 보여 주는 웹앱입니다. 내가 누구인지 고르면 오늘 Duty와 전공의 매칭이 보이고, 월별 표에서 Duty 맞교환, 공휴일과 전공의 휴가를 관리하며 업무계획표 docx로 저장할 수 있습니다. 보라색 슬라이드 라벨 디자인의 근무표·당직표 앱입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{
+  --bg:#F5F5F9; --surface:#FFFFFF; --surface-2:#EEEEF5; --line:#DCDBE8;
+  --ink:#1E1D33; --ink-2:#5A5975; --ink-3:#8B8AA3;
+  --hema:#3A3886; --hema-soft:#E4E3F6; --hema-ink:#FFFFFF;
+  --eosin:#C4476C; --eosin-soft:#FBE6EC;
+  --hatch:#D3D2E0; --ok:#2F7D5B; --warn:#A5452B;
+  --serif:"Gowun Batang","Nanum Myeongjo",serif;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#14131E; --surface:#1D1C2A; --surface-2:#262536; --line:#34334A;
+    --ink:#ECEBF5; --ink-2:#B0AFC8; --ink-3:#7F7E99;
+    --hema:#A9A6F2; --hema-soft:#2C2A52; --hema-ink:#15142A;
+    --eosin:#F08FAC; --eosin-soft:#3A2230;
+    --hatch:#3A394F; --ok:#6CC59C; --warn:#F0937A;
+  }
+}
+*{box-sizing:border-box}
+:root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#14131E; --surface:#1D1C2A; --surface-2:#262536; --line:#34334A;
+    --ink:#ECEBF5; --ink-2:#B0AFC8; --ink-3:#7F7E99;
+    --hema:#A9A6F2; --hema-soft:#2C2A52; --hema-ink:#15142A;
+    --eosin:#F08FAC; --eosin-soft:#3A2230;
+    --hatch:#3A394F; --ok:#6CC59C; --warn:#F0937A;
+}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.wrap{max-width:760px;margin:0 auto;padding-inline:16px;padding-block:18px 48px;display:flex;flex-direction:column;gap:22px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--hema);outline-offset:2px}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{font-family:var(--serif);font-weight:700;font-size:26px;margin:0;letter-spacing:.01em}
+.brand span{font-size:13px;color:var(--ink-3)}
+.me{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.me select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px}
+
+.slide{display:grid;grid-template-columns:88px 1fr;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(40,38,110,.35)}
+.label{background:var(--hema);color:var(--hema-ink);padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;text-align:center}
+.label .m{font-family:var(--mono);font-size:12px;letter-spacing:.08em;opacity:.85}
+.label .d{font-family:var(--serif);font-weight:700;font-size:38px;line-height:1}
+.label .w{font-size:13px;letter-spacing:.1em}
+.label .tag{font-family:var(--mono);font-size:10px;letter-spacing:.12em;opacity:.7;text-transform:uppercase}
+.status{padding:22px 22px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.status .eyebrow{font-size:12px;letter-spacing:.08em;color:var(--ink-3)}
+.status h2{font-family:var(--serif);font-weight:700;font-size:clamp(22px,5vw,30px);line-height:1.3;margin:0;text-wrap:balance}
+.status h2 em{font-style:normal;color:var(--hema)}
+.status .sub{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink-2)}
+.status .sub .hi{color:var(--eosin);font-weight:600}
+.status .sub .res{color:var(--hema);font-weight:600}
+.sim{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:12px;border-top:1px dashed var(--line);font-size:12px;color:var(--ink-3)}
+.sim input{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font-size:12px}
+.sim button{background:none;border:0;color:var(--hema);font-size:12px;padding:2px 4px;text-decoration:underline}
+
+.sec{display:flex;flex-direction:column;gap:12px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sec-head h3{font-family:var(--serif);font-size:20px;margin:0}
+.nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nav button{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px}
+.nav .this{font-size:12px;color:var(--hema);border-color:transparent;background:none}
+
+.roster{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.week{display:grid;grid-template-columns:68px repeat(5,minmax(0,1fr));border-top:1px solid var(--line)}
+.week:first-child{border-top:0}
+.week > div{border-left:1px solid var(--line);min-width:0;display:grid;grid-template-rows:auto 1fr auto}
+.week > div:first-child{border-left:0}
+.rl{font-size:11px;color:var(--ink-3);padding:6px 8px;display:flex;align-items:center;line-height:1.25;background:var(--surface-2)}
+.rl + .rl{border-top:1px solid var(--line)}
+.dh{font-family:var(--mono);font-size:12px;text-align:center;padding:5px 2px;background:var(--surface-2);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.dh.out{color:var(--ink-3);opacity:.6}
+.dh.now{background:var(--hema);color:var(--hema-ink)}
+.cell{padding:7px 2px;text-align:center;display:flex;flex-direction:column;align-items:center;min-height:48px;justify-content:center;position:relative;border:0;background:transparent;width:100%;font-size:14px;border-top:1px solid var(--line)}
+.cell .c{font-family:var(--mono);font-size:10px;color:var(--ink-3);letter-spacing:.06em}
+.cell .p{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+button.cell:hover{background:var(--surface-2)}
+.cell.duty.me{background:var(--hema);color:var(--hema-ink)}
+.cell.duty.me .c{color:var(--hema-ink);opacity:.8}
+.cell.sel{box-shadow:inset 0 0 0 3px var(--eosin)}
+.cell .sw{position:absolute;top:3px;right:4px;font-size:10px;color:var(--eosin);font-weight:700}
+.cell.duty.me .sw{color:var(--hema-ink)}
+.cell.off{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--hatch) 7px 8px);color:var(--ink-3);font-size:11px;line-height:1.2}
+.cell.out{opacity:.45}
+.ycell{font-size:11px;line-height:1.25;text-align:center;padding:4px 2px;min-height:24px;border-top:1px dashed var(--line);color:var(--ink-3);display:flex;align-items:center;justify-content:center}
+.ycell.on{color:var(--eosin);font-weight:600}
+.ycell.mine{background:var(--eosin-soft)}
+.ycell.away{color:var(--ink-3);font-style:italic}
+.ycell.warn{color:var(--warn)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-3)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.legend .l1{background:var(--hema)}
+.legend .l2{background:var(--eosin-soft);box-shadow:inset 0 0 0 1px var(--eosin)}
+.legend .l3{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--hatch) 3px 4px);border:1px solid var(--line)}
+.note{font-size:12px;color:var(--ink-3);margin:0}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.pick{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.slot{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.slot.filled{border-style:solid;border-color:var(--eosin)}
+.slot .k{font-size:11px;color:var(--ink-3)}
+.slot .v{font-weight:600}
+.slot input{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:13px;width:100%;margin-top:4px}
+.arrow{align-self:center;font-size:20px;color:var(--eosin)}
+.preview{font-size:13px;color:var(--ink-2);background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.preview b{color:var(--ink)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border-radius:8px;padding:8px 14px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+.btn.primary{background:var(--hema);border-color:var(--hema);color:var(--hema-ink);font-weight:600}
+.btn.small{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.msg{font-size:13px}
+.msg.err{color:var(--warn)} .msg.ok{color:var(--ok)}
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.hist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.hist li:first-child{border-top:0}
+.hist .when{font-size:11px;color:var(--ink-3)}
+.hist .bad{color:var(--warn);font-size:12px}
+.link{background:none;border:0;color:var(--warn);font-size:13px;padding:4px 6px;white-space:nowrap}
+.empty{font-size:13px;color:var(--ink-3)}
+
+details.panel summary{cursor:pointer;font-family:var(--serif);font-size:17px;font-weight:700;list-style:none}
+details.panel summary::-webkit-details-marker{display:none}
+details.panel summary::after{content:"＋";float:right;color:var(--ink-3);font-family:var(--sans)}
+details.panel[open] summary::after{content:"－"}
+.hrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hrow input,.hrow select{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px}
+.hol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 16px;font-size:13px}
+.hol li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dotted var(--line)}
+.hol .dt{font-family:var(--mono);font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.hol .x{text-decoration:line-through;color:var(--ink-3)}
+.store{font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.store::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
+.store.on::before{background:var(--ok)}
+.people{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink-3)}
+.people b{font-family:var(--mono);color:var(--ink-2);font-weight:500;margin-right:3px}
+.acct{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--ink-3)}
+.acct button{background:none;border:0;color:var(--hema);text-decoration:underline;font-size:12px;padding:2px}
+
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:20px;max-width:340px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(20,19,30,.45)}
+dialog h4{font-family:var(--serif);font-size:18px;margin:0 0 6px}
+dialog p{font-size:13px;color:var(--ink-2);margin:0 0 12px}
+dialog input{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:15px;margin-bottom:8px}
+dialog .actions{justify-content:flex-end;margin-top:6px}
+
+@media (max-width:520px){
+  .slide{grid-template-columns:70px 1fr}
+  .label .d{font-size:30px}
+  .status{padding:18px 16px 14px}
+  .week{grid-template-columns:44px repeat(5,minmax(0,1fr))}
+  .rl{font-size:10px;padding:4px}
+  .cell{font-size:12.5px}
+  .ycell{font-size:10px}
+  .pick{grid-template-columns:1fr}
+  .arrow{transform:rotate(90deg);justify-self:center}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <div class="brand"><h1>Duty</h1><span>병리과 판독 순번</span></div>
+    <label class="me" for="meSel">나는
+      <select id="meSel"></select>
+    </label>
+  </header>
+
+  <section class="slide" aria-live="polite">
+    <div class="label">
+      <div class="m" id="lbMonth"></div>
+      <div class="d" id="lbDay"></div>
+      <div class="w" id="lbDow"></div>
+      <div class="tag">Pathology</div>
+    </div>
+    <div class="status">
+      <div class="eyebrow" id="eyebrow"></div>
+      <h2 id="headline"></h2>
+      <div class="sub" id="sub"></div>
+      <div class="sim">
+        <label for="simDate">기준 날짜</label>
+        <input type="date" id="simDate">
+        <button id="simReset" type="button">오늘로</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <h3 id="monthTitle"></h3>
+      <div class="nav">
+        <button id="prevM" type="button" aria-label="이전 달">‹</button>
+        <button id="thisM" type="button" class="this">이번 달</button>
+        <button id="nextM" type="button" aria-label="다음 달">›</button>
+        <button id="docxBtn" type="button" class="btn small">docx 저장</button>
+      </div>
+    </div>
+    <div class="roster" id="roster"></div>
+    <div class="legend">
+      <span><i class="l1"></i>나의 Duty</span>
+      <span><i class="l2"></i>전공의(Y) 일정</span>
+      <span><i class="l3"></i>토·일·공휴일</span>
+      <span><b style="color:var(--eosin)">↔</b> 교환된 날</span>
+    </div>
+    <p class="note">Duty = Gross exam check · Bx &amp; cytology · Frozen · FNA 담당. Duty 칸을 눌러 교환할 날짜를 고르세요. 전공의 줄: check = Gross exam check·Frozen, cy = Cytology·FNA, bx = Biopsy·Frozen, 고정 = 고정조직 gross, 스크린 = 슬라이드 스크리닝.</p>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <h3>Duty 맞교환</h3>
+      <span class="store" id="store">저장 연결 중</span>
+    </div>
+    <div class="panel">
+      <div class="pick">
+        <div class="slot" id="slotA">
+          <span class="k">첫 번째 날짜</span>
+          <span class="v" id="slotAv">표에서 선택</span>
+          <input type="date" id="dateA" aria-label="첫 번째 날짜">
+        </div>
+        <div class="arrow">↔</div>
+        <div class="slot" id="slotB">
+          <span class="k">두 번째 날짜</span>
+          <span class="v" id="slotBv">표에서 선택</span>
+          <input type="date" id="dateB" aria-label="두 번째 날짜">
+        </div>
+      </div>
+      <div class="preview" id="preview" hidden></div>
+      <div class="actions">
+        <button class="btn primary" id="saveSwap" type="button" disabled>교환 저장</button>
+        <button class="btn" id="clearSel" type="button">선택 해제</button>
+        <span class="msg" id="swapMsg"></span>
+        <button class="btn" id="undoSwap" type="button" hidden>↶ 실행 취소</button>
+      </div>
+    </div>
+    <div class="panel">
+      <strong style="font-size:14px">교환 내역</strong>
+      <ul class="hist" id="hist"></ul>
+    </div>
+  </section>
+
+  <details class="panel" id="absPanel">
+    <summary>전공의 휴가·학회</summary>
+    <p class="note">전공의(Y)는 교환하지 않고, 휴가·학회 날은 통째로 빠집니다. 그 주 Gross exam check 날에 근무하면 접수일에는 계속 Y가 들어갑니다.</p>
+    <div class="hrow">
+      <input type="date" id="absFrom" aria-label="시작일">
+      <span>~</span>
+      <input type="date" id="absTo" aria-label="종료일">
+      <select id="absKind" aria-label="종류"><option>휴가</option><option>학회</option><option>기타</option></select>
+      <button class="btn" id="absAdd" type="button">추가</button>
+      <span class="msg" id="absMsg"></span>
+    </div>
+    <ul class="hist" id="absList"></ul>
+  </details>
+
+  <details class="panel" id="holPanel">
+    <summary>공휴일 관리</summary>
+    <p class="note">토·일·공휴일은 Duty 없이 순번만 다음 근무일로 넘어갑니다. 임시공휴일을 추가하거나 근무하는 공휴일을 지정하면 그 뒤 순번이 모두 한 칸씩 밀리거나 당겨집니다.</p>
+    <div class="hrow">
+      <input type="date" id="holDate" aria-label="날짜">
+      <input type="text" id="holName" placeholder="이름 (예: 임시공휴일)" aria-label="공휴일 이름">
+      <button class="btn" id="holAdd" type="button">공휴일 추가</button>
+      <span class="msg" id="holMsg"></span>
+    </div>
+    <ul class="hol" id="holList"></ul>
+    <div class="hrow">
+      <button class="btn" id="holPrev" type="button">‹</button>
+      <strong id="holYear" style="font-family:var(--mono)"></strong>
+      <button class="btn" id="holNext" type="button">›</button>
+    </div>
+  </details>
+
+  <div class="people" id="people"></div>
+  <div class="acct" id="acct" hidden></div>
+</div>
+
+<dialog id="loginDlg">
+  <form method="dialog" id="loginForm">
+    <h4>수정 비밀번호</h4>
+    <p>교환, 공휴일, 전공의 일정을 바꾸려면 병리과 공용 비밀번호를 입력해 주세요. 이 기기에서는 다시 묻지 않습니다.</p>
+    <input type="password" id="loginPw" autocomplete="current-password" aria-label="비밀번호">
+    <span class="msg err" id="loginMsg"></span>
+    <div class="actions">
+      <button class="btn" value="cancel" type="button" id="loginCancel">취소</button>
+      <button class="btn primary" type="submit" id="loginOk">확인</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pwDlg">
+  <form method="dialog" id="pwForm">
+    <h4>비밀번호 변경</h4>
+    <p>새 공용 비밀번호를 입력해 주세요 (6자 이상). 바꾼 뒤 교수님들께 새 비밀번호를 알려 드려야 합니다.</p>
+    <input type="password" id="pwNew" autocomplete="new-password" aria-label="새 비밀번호">
+    <span class="msg err" id="pwMsg"></span>
+    <div class="actions">
+      <button class="btn" type="button" id="pwCancel">취소</button>
+      <button class="btn primary" type="submit">변경</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/* =====================================================================
+   설정 — Firebase를 연결할 때 이 두 곳만 바꾸면 됩니다.
+   비워 두면 이 기기에만 저장되는 "미리보기" 모드로 동작합니다.
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyACUWcmv8eTo-fStFbVFaC4P1OVIx1x-RA",
+  authDomain: "pathology-department-duty.firebaseapp.com",
+  projectId: "pathology-department-duty",
+  storageBucket: "pathology-department-duty.firebasestorage.app",
+  messagingSenderId: "802715012949",
+  appId: "1:802715012949:web:1ee847ba9e27405c5a69dc"
+};   // 예: { apiKey:"...", authDomain:"...", projectId:"...", appId:"..." }
+const EDITOR_EMAIL = "mintcat130+duty@gmail.com";        // Firebase Authentication에 만든 공용 계정 이메일
+</script>
+
+<script>
+/*CORE-START*/
+const PEOPLE = {E:"김상표",M:"정혜라",I:"최미선",O:"신형찬",D:"황일선",H:"권선영",A:"이혜원"};
+const ORDER = ["E","M","I","O","D","H","A"];
+const RESIDENT = {key:"Y", name:"양희정"};
+const CYCLE = ["E","M","I","O","D","H","H","E","M","I","O","D","A","A"];
+const ANCHOR = "2026-09-14";          // 이 날 = 교수님 순번 0번째 (E)
+const RES_START = "2026-11-30";       // 전공의 규칙 시작 주 (2026년 12월 표 첫 주)
+const RES_BASE = {y:2026, m:12, wd:2}; // 2026년 12월 Gross exam check = 수요일 (월0~금4), 매달 하루씩 밀림
+const DOW = ["일","월","화","수","목","금","토"];
+
+const BASE_HOLIDAYS = {
+  "2026-01-01":"신정","2026-02-16":"설날 연휴","2026-02-17":"설날","2026-02-18":"설날 연휴","2026-03-02":"삼일절 대체",
+  "2026-05-01":"노동절","2026-05-05":"어린이날","2026-05-25":"부처님오신날 대체","2026-06-03":"지방선거",
+  "2026-07-17":"제헌절","2026-08-17":"광복절 대체","2026-09-24":"추석 연휴","2026-09-25":"추석",
+  "2026-10-05":"개천절 대체","2026-10-09":"한글날","2026-12-25":"성탄절",
+  "2027-01-01":"신정","2027-02-08":"설날 연휴","2027-02-09":"설날 대체","2027-03-01":"삼일절","2027-05-05":"어린이날",
+  "2027-05-13":"부처님오신날","2027-08-16":"광복절 대체","2027-09-14":"추석 연휴","2027-09-15":"추석","2027-09-16":"추석 연휴",
+  "2027-10-04":"개천절 대체","2027-10-11":"한글날 대체","2027-12-27":"성탄절 대체",
+  "2028-01-25":"설날 연휴","2028-01-26":"설날","2028-01-27":"설날 연휴","2028-03-01":"삼일절","2028-04-12":"국회의원선거",
+  "2028-05-01":"노동절","2028-05-02":"부처님오신날","2028-05-05":"어린이날","2028-06-06":"현충일","2028-07-17":"제헌절",
+  "2028-08-15":"광복절","2028-10-02":"추석 연휴","2028-10-03":"추석·개천절","2028-10-04":"추석 연휴","2028-10-05":"대체공휴일",
+  "2028-10-09":"한글날","2028-12-25":"성탄절"
+};
+
+let swaps = [];      // {id,a,b,createdAt,who}
+let holDocs = {};    // date -> {off,name}
+let absences = [];   // {id,from,to,kind}
+let overrides = {};
+const cache = new Map();
+
+/* dates */
+function toD(iso){ const [y,m,d]=iso.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)); }
+function toIso(dt){ return dt.toISOString().slice(0,10); }
+function addDays(iso,n){ const d=toD(iso); d.setUTCDate(d.getUTCDate()+n); return toIso(d); }
+function dow(iso){ return toD(iso).getUTCDay(); }
+function md(iso){ const d=toD(iso); return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일"; }
+function mdw(iso){ return md(iso)+" ("+DOW[dow(iso)]+")"; }
+function mondayOf(iso){ const w=dow(iso); return addDays(iso, w===0?-6:1-w); }
+function tableMonth(iso){ const wed=addDays(mondayOf(iso),2); return {y:+wed.slice(0,4), m:+wed.slice(5,7)}; }
+
+/* professors */
+function holidayName(iso){ const h=holDocs[iso]; if(h) return h.off ? (h.name||"공휴일") : null; return BASE_HOLIDAYS[iso]||null; }
+function isWork(iso){ const w=dow(iso); return w>=1 && w<=5 && !holidayName(iso); }
+function stepWork(iso,n){ let d=iso,k=Math.abs(n),s=n>0?1:-1; while(k>0){ d=addDays(d,s); if(isWork(d)) k--; } return d; }
+function workIndex(iso){
+  if(cache.has(iso)) return cache.get(iso);
+  let idx=0;
+  if(iso>=ANCHOR){ let d=ANCHOR; while(d<iso){ d=addDays(d,1); if(isWork(d)) idx++; } }
+  else { let d=iso; while(d<ANCHOR){ if(isWork(d)) idx--; d=addDays(d,1); } }
+  cache.set(iso,idx); return idx;
+}
+function baseDuty(iso){ if(!isWork(iso)) return null; const i=workIndex(iso); return CYCLE[((i%14)+14)%14]; }
+function duty(iso){ if(!isWork(iso)) return null; return overrides[iso]||baseDuty(iso); }
+function gross(iso){ if(!isWork(iso)) return null; return duty(stepWork(iso,3)); }
+function nextWork(iso){ return stepWork(iso,1); }
+function nextDutyOf(p,after){ let d=after; for(let i=0;i<500;i++){ d=addDays(d,1); if(duty(d)===p) return d; } return null; }
+function recompute(){
+  cache.clear(); overrides={}; resBuiltTo=null;
+  const get=d=>overrides[d]||baseDuty(d);
+  [...swaps].sort((x,y)=>String(x.createdAt).localeCompare(String(y.createdAt))).forEach(s=>{
+    if(!isWork(s.a)||!isWork(s.b)) return;
+    const va=get(s.a), vb=get(s.b); overrides[s.a]=vb; overrides[s.b]=va;
+  });
+}
+function isSwapped(iso){ return overrides[iso] && overrides[iso]!==baseDuty(iso); }
+
+/* resident (Y)
+   - 매달 Gross exam check 요일이 정해져 있고 다음 달은 하루씩 밀림 (금 → 월).
+   - 요일 패턴: check(+Frozen) → 다음 요일 cytology(+FNA) → 그다음 요일 biopsy(+Frozen)
+   - 접수·고정조직 gross·스크리닝 = check의 3·2·1 근무일 전 (휴일이면 당겨짐)
+   - check 날이 휴일이거나 전공의가 빠지면 그 주 check와 접수·고정·스크리닝 모두 없음
+   - 접수일에 전공의가 휴가여도 check 날 근무하면 접수에는 Y가 들어감
+   - 새 달 첫 check는 직전 check와 평일 5일 이상 떨어져야 함 (겹침 방지, 빈 날은 허용)
+   - 같은 날 겹치면 check·고정·스크리닝이 우선, cytology·biopsy는 빠짐 (biopsy+접수는 정상) */
+let resMap = new Map(), resBuiltTo = null, resNominal = [];
+function gcWeekday(y,m){ const k=(y-RES_BASE.y)*12+(m-RES_BASE.m); return (((RES_BASE.wd+k)%5)+5)%5; }
+function isAbsent(iso){ return absences.some(a=>a.from<=iso && iso<=a.to); }
+function weekdaysBetween(a,b){ let n=0,d=a; while(d<b){ d=addDays(d,1); const w=dow(d); if(w>=1&&w<=5) n++; } return n; }
+function buildRes(until){
+  resMap=new Map(); resNominal=[];
+  const put=(d,k)=>{ if(!resMap.has(d)) resMap.set(d,{}); resMap.get(d)[k]=true; };
+  const end=addDays(until,35); const busy=new Set();
+  let w=RES_START, last=null;
+  while(w<=end){
+    const tm=tableMonth(w), nom=addDays(w,gcWeekday(tm.y,tm.m));
+    if(!last || weekdaysBetween(last,nom)>=5){
+      last=nom; resNominal.push(nom);
+      if(isWork(nom) && !isAbsent(nom)){
+        put(nom,"gc"); put(stepWork(nom,-3),"rcv");
+        const f=stepWork(nom,-2), s=stepWork(nom,-1);
+        busy.add(nom); busy.add(f); busy.add(s);
+        if(!isAbsent(f)) put(f,"fix");
+        if(!isAbsent(s)) put(s,"scr");
+      }
+    }
+    w=addDays(w,7);
+  }
+  for(let d=RES_START; d<=end; d=addDays(d,1)){
+    if(!isWork(d) || isAbsent(d) || busy.has(d)) continue;
+    const tm=tableMonth(d), g=gcWeekday(tm.y,tm.m), wd=dow(d)-1;
+    if(wd===(g+1)%5) put(d,"cy");
+    else if(wd===(g+2)%5) put(d,"bx");
+  }
+  resBuiltTo=until;
+}
+function res(iso){
+  if(iso<RES_START) return {};
+  if(!resBuiltTo || iso>resBuiltTo) buildRes(addDays(iso,120));
+  return resMap.get(iso)||{};
+}
+function resLabel(r){
+  if(r.gc) return "check"; if(r.cy) return "cy"; if(r.bx) return "bx";
+  if(r.fix) return "고정"; if(r.scr) return "스크린"; return "";
+}
+function resConflict(r){ return [r.gc,r.cy,r.bx,r.fix,r.scr].filter(Boolean).length>1; }
+function resMatchText(r){
+  if(r.gc) return "Gross exam check · Frozen";
+  if(r.cy) return "Cytology · FNA";
+  if(r.bx) return "Biopsy · Frozen";
+  return "";
+}
+
+/* docx (업무계획표 양식) */
+function docxBytes(y,m){
+  const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const FONT='<w:rFonts w:ascii="Gulim" w:hAnsi="Gulim" w:eastAsia="굴림" w:cs="Gulim"/>';
+  const run=(t,o={})=>'<w:r><w:rPr>'+FONT+(o.b?'<w:b/>':'')+(o.sub?'<w:vertAlign w:val="subscript"/>':'')+'<w:sz w:val="'+(o.sz||20)+'"/><w:szCs w:val="'+(o.sz||20)+'"/></w:rPr><w:t xml:space="preserve">'+esc(t)+'</w:t></w:r>';
+  const para=(runs,al="center",after=0)=>'<w:p><w:pPr><w:spacing w:before="0" w:after="'+after+'" w:line="240" w:lineRule="auto"/><w:jc w:val="'+al+'"/></w:pPr>'+runs+'</w:p>';
+  const W=[2000,1400,1400,1400,1400,1400];
+  const tc=(content,o={})=>{
+    let pr='<w:tcW w:w="'+(o.w||W[o.col||0])+'" w:type="dxa"/>';
+    if(o.span) pr+='<w:gridSpan w:val="'+o.span+'"/>';
+    if(o.vm) pr+= o.vm==="restart" ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>';
+    if(o.diag) pr+='<w:tcBorders><w:tr2bl w:val="single" w:sz="4" w:space="0" w:color="000000"/></w:tcBorders>';
+    pr+='<w:vAlign w:val="center"/>';
+    return '<w:tc><w:tcPr>'+pr+'</w:tcPr>'+(content||para(""))+'</w:tc>';
+  };
+  const tr=(cells,h=320)=>'<w:tr><w:trPr><w:trHeight w:val="'+h+'"/></w:trPr>'+cells+'</w:tr>';
+  const val=(p,mark)=>{ if(!p) return para(""); let r=run(p); if(mark==="Y") r+=run("(Y)"); else if(mark) r+=run("(Y")+run(mark,{sub:true})+run(")"); return para(r); };
+  const first=y+"-"+String(m).padStart(2,"0")+"-01";
+  let mon=mondayOf(first); if(+addDays(mon,2).slice(5,7)!==m) mon=addDays(mon,7);
+  let rows=tr(tc(para(""),{col:0})+["월","화","수","목","금"].map((t,i)=>tc(para(run(t,{b:true,sz:22})),{col:i+1})).join(""),380);
+  const LABELS=["Gross exam check","Bx & cytology","Frozen(오전/오후)","FNA","Gross exam"];
+  for(let w=0;w<6;w++){
+    const wk=addDays(mon,7*w); if(+addDays(wk,2).slice(5,7)!==m) break;
+    const days=[0,1,2,3,4].map(i=>addDays(wk,i));
+    rows+=tr(tc(para(""),{col:0})+days.map((d,i)=>tc(para(run(md(d),{b:true,sz:21})),{col:i+1})).join(""),340);
+    for(let r=0;r<5;r++){
+      let cells=tc(para(run(LABELS[r]),"left"),{col:0});
+      days.forEach((d,i)=>{
+        if(!isWork(d)){ cells+=tc(para(""),{col:i+1,vm:r===0?"restart":"cont",diag:r===0}); return; }
+        const R=res(d), p=duty(d);
+        let c;
+        if(r===0) c=val(p,R.gc?"Y":"");
+        else if(r===1) c=val(p,R.cy?"cy":R.bx?"bx":"");
+        else if(r===2) c=val(p,(R.gc||R.bx)?"Y":"");
+        else if(r===3) c=val(p,R.cy?"Y":"");
+        else c=val(gross(d),R.rcv?"Y":"");
+        cells+=tc(c,{col:i+1});
+      });
+      rows+=tr(cells);
+    }
+  }
+  const notes=["Biopsy & cytology: Slide 나오는 날짜 기준","Gross exam: 접수 날짜 기준","Frozen 오전/오후는 12시 30분을 기점으로 변경",
+    "E: Dr. 김상표 / I: Dr. 최미선 / H: Dr. 권선영 / D: Dr. 황일선 / M: Dr. 정혜라",
+    "A: Dr. 이혜원 / O: Dr. 신형찬 / Y: Dr. "+RESIDENT.name];
+  const noteXml=notes.map(t=>para(run(t),"left",80)).join("")+para("")+para(run("병 리 과 장   황 일 선  (인)"),"right",80);
+  rows+=tr(tc(noteXml,{w:9000,span:6}),1600);
+  const B='<w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>';
+  const table='<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>'+B+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+W.map(x=>'<w:gridCol w:w="'+x+'"/>').join("")+'</w:tblGrid>'+rows+'</w:tbl>';
+  const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
+    +para(run(y+"년 "+m+"월 업무계획표",{b:true,sz:32}),"center",200)+table
+    +'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  const files={
+    "[Content_Types].xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    "_rels/.rels":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+    "word/document.xml":doc
+  };
+  return zipStore(files);
+}
+function zipStore(files){
+  const enc=new TextEncoder(), T=new Uint32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; T[n]=c>>>0; }
+  const crc=b=>{ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+  const parts=[], central=[]; let off=0;
+  const u16=v=>[v&255,(v>>>8)&255], u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+  for(const [name,text] of Object.entries(files)){
+    const nb=enc.encode(name), db=enc.encode(text), c=crc(db);
+    const head=[...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)];
+    parts.push(new Uint8Array(head),nb,db);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=head.length+nb.length+db.length;
+  }
+  const cdSize=central.reduce((s,p)=>s+p.length,0);
+  const endRec=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(Object.keys(files).length),...u16(Object.keys(files).length),...u32(cdSize),...u32(off),...u16(0)]);
+  const all=[...parts,...central,endRec], out=new Uint8Array(all.reduce((s,p)=>s+p.length,0)); let p=0;
+  all.forEach(a=>{ out.set(a,p); p+=a.length; }); return out;
+}
+/*CORE-END*/
+</script>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+
+/* ---------- storage backends: Firebase / Claude artifact / 이 기기(미리보기) ---------- */
+const S={mode:"local", canWrite:true, ready:false};
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
+async function initBackend(){
+  if(FIREBASE_CONFIG){
+    const v="10.12.2", base="https://www.gstatic.com/firebasejs/"+v+"/";
+    await loadScript(base+"firebase-app-compat.js");
+    await Promise.all([loadScript(base+"firebase-auth-compat.js"),loadScript(base+"firebase-firestore-compat.js")]);
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const fs=firebase.firestore(), auth=firebase.auth();
+    S.mode="firebase"; S.canWrite=false; S.auth=auth;
+    S.listen=(col,fn)=>fs.collection(col).onSnapshot(s=>fn(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{});
+    S.add=async(col,data)=>(await fs.collection(col).add(data)).id;
+    S.set=(col,id,data)=>fs.collection(col).doc(id).set(data);
+    S.del=(col,id)=>fs.collection(col).doc(id).delete();
+    auth.onAuthStateChanged(u=>{ S.canWrite=!!u; renderAll(); });
+    return;
+  }
+  if(window.claude && window.claude.use){
+    const db=await window.claude.use("db");
+    if(db){
+      S.mode="claude";
+      S.listen=(col,fn)=>db.collection(col).onSnapshot(s=>fn(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{});
+      S.add=async(col,data)=>(await db.collection(col).add(data)).id;
+      S.set=(col,id,data)=>db.doc(col+"/"+id).set(data);
+      S.del=(col,id)=>db.doc(col+"/"+id).delete();
+      try{ const user=await window.claude.use("user"); if(user&&user.can){ const c=await user.can("data.write"); if(c===false) S.canWrite=false; } }catch(e){}
+      return;
+    }
+  }
+  // 미리보기: 이 기기 브라우저에만 저장
+  S.mode="local"; const L={};
+  const key=c=>"duty.local."+c;
+  const read=c=>{ try{ return JSON.parse(localStorage.getItem(key(c))||"{}"); }catch(e){ return {}; } };
+  const write=(c,o)=>{ try{ localStorage.setItem(key(c),JSON.stringify(o)); }catch(e){} (L[c]||[]).forEach(fn=>emit(c,fn)); };
+  const emit=(c,fn)=>{ const o=read(c); fn(Object.keys(o).map(id=>({id,...o[id]}))); };
+  S.listen=(c,fn)=>{ (L[c]=L[c]||[]).push(fn); emit(c,fn); };
+  S.add=async(c,data)=>{ const o=read(c), id="L"+Date.now()+Math.random().toString(36).slice(2,6); o[id]=data; write(c,o); return id; };
+  S.set=async(c,id,data)=>{ const o=read(c); o[id]=data; write(c,o); };
+  S.del=async(c,id)=>{ const o=read(c); delete o[id]; write(c,o); };
+}
+
+/* 수정하려면 비밀번호 (Firebase일 때만) */
+function requireEdit(){
+  if(S.canWrite) return Promise.resolve(true);
+  if(S.mode!=="firebase") return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const dlg=$("loginDlg"); $("loginPw").value=""; $("loginMsg").textContent="";
+    let done=false; const finish=v=>{ if(done) return; done=true; dlg.close(); resolve(v); };
+    $("loginCancel").onclick=()=>finish(false);
+    dlg.oncancel=()=>finish(false);
+    $("loginForm").onsubmit=async e=>{
+      e.preventDefault(); $("loginOk").disabled=true;
+      try{ await S.auth.signInWithEmailAndPassword(EDITOR_EMAIL,$("loginPw").value); S.canWrite=true; finish(true); }
+      catch(err){ $("loginMsg").textContent="비밀번호가 맞지 않습니다."; }
+      $("loginOk").disabled=false;
+    };
+    dlg.showModal(); setTimeout(()=>$("loginPw").focus(),50);
+  });
+}
+const editableUI=()=>S.canWrite || S.mode==="firebase";
+
+/* ---------- state ---------- */
+let me=""; try{ me=localStorage.getItem("duty.me")||""; }catch(e){}
+if(!PEOPLE[me] && me!==RESIDENT.key) me="";
+const realToday=(()=>{ try{ return new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Seoul"}); }catch(e){ return new Date(Date.now()+9*3600e3).toISOString().slice(0,10); } })();
+let today=realToday, viewY, viewM, sel=[], holYear=+realToday.slice(0,4), lastSaved=null, pendingDel=null;
+
+function name(p){ return p ? PEOPLE[p]+" 교수님" : ""; }
+function longDay(iso){ return DOW[dow(iso)]+"요일 ("+md(iso)+")"; }
+
+/* ---------- hero ---------- */
+function resTodayText(r,d){
+  if(r.gc) return ["오늘은 <em>Gross exam check</em> 하는 날입니다", name(duty(d))+"과 판독·사인아웃 · 하루 종일 Frozen 담당"];
+  if(r.cy) return ["오늘은 <em>Cytology · FNA</em> 보는 날입니다", name(duty(d))+"과 사인아웃 · 오후에 rapid biopsy가 들어옵니다"];
+  if(r.bx) return ["오늘은 <em>Biopsy</em> 판독하는 날입니다", name(duty(d))+"과 사인아웃 · Frozen 담당"];
+  if(r.fix) return ["오늘은 <em>고정조직 gross exam</em> 하는 날입니다", ""];
+  if(r.scr) return ["오늘은 <em>슬라이드 스크리닝</em> 판독하는 날입니다", "전날 gross한 조직의 슬라이드"];
+  return null;
+}
+const RES_SHORT={gc:"Gross exam check",cy:"Cytology · FNA",bx:"Biopsy",fix:"고정조직 gross exam",scr:"슬라이드 스크리닝"};
+function resNext(after){
+  let d=after;
+  for(let i=0;i<60;i++){ d=addDays(d,1); if(!isWork(d)) continue; const r=res(d); const k=["gc","cy","bx","fix","scr"].find(x=>r[x]); if(k) return {d,k}; }
+  return null;
+}
+function renderHero(){
+  const d=toD(today);
+  $("lbMonth").textContent=d.getUTCFullYear()+"."+String(d.getUTCMonth()+1).padStart(2,"0");
+  $("lbDay").textContent=d.getUTCDate();
+  $("lbDow").textContent=DOW[d.getUTCDay()]+"요일";
+  const sim=today!==realToday;
+  $("eyebrow").textContent=(sim?"미리보기 · ":"")+(me===RESIDENT.key?"전공의 "+RESIDENT.name+" 선생님":me?name(me):"병리과 전체");
+  const h=$("headline"), sub=$("sub"); sub.innerHTML="";
+  const addSub=(t,cls)=>{ if(!t) return; const s=document.createElement("span"); s.textContent=t; if(cls) s.className=cls; sub.appendChild(s); };
+  const work=isWork(today), hol=holidayName(today), R=work?res(today):{};
+  const matchLine=(r)=>{ const t=resMatchText(r); return t?"전공의(Y) "+t+" 매칭":""; };
+
+  if(me===RESIDENT.key){
+    if(work && isAbsent(today)){ h.innerHTML="오늘은 <em>휴가·학회</em>로 빠지는 날입니다"; }
+    else {
+      const t=work?resTodayText(R,today):null;
+      if(t){ h.innerHTML=t[0]; addSub(t[1]); }
+      else h.innerHTML = work ? "오늘은 전공의 Duty가 없는 날입니다" : (hol?"오늘은 "+hol+"입니다":"오늘은 근무일이 아닙니다");
+    }
+    const nx=resNext(today);
+    if(nx) addSub("다음 일정: "+longDay(nx.d)+" "+RES_SHORT[nx.k]+(["gc","cy","bx"].includes(nx.k)?" · "+name(duty(nx.d)):""),"res");
+    if(work && R && resConflict(R)) addSub("같은 날 일정이 겹칩니다. 확인이 필요합니다","hi");
+    return;
+  }
+  if(me){
+    if(work && duty(today)===me){
+      h.innerHTML="오늘은 <em>Duty</em> 입니다";
+      addSub(matchLine(R),"res");
+      const nw=nextWork(today);
+      if(duty(nw)===me){ addSub("다음 근무일 "+longDay(nw)+"도 Duty 입니다"); addSub("오늘 오후에 슬라이드가 나옵니다","hi"); }
+      else { const nx=nextDutyOf(me,today); if(nx) addSub("그다음 Duty는 "+longDay(nx)+" 입니다"); }
+    } else {
+      const nx=nextDutyOf(me,today);
+      h.innerHTML = nx ? "다음 Duty는 <em>"+longDay(nx)+"</em> 입니다" : "예정된 Duty가 없습니다";
+      if(nx){ const m=matchLine(res(nx)); if(m) addSub("그날 "+m,"res"); }
+      if(work && nx && nextWork(today)===nx) addSub("오늘 오후에 슬라이드가 나옵니다","hi");
+      if(!work) addSub(hol?"오늘은 "+hol+"입니다":"오늘은 Duty가 없는 날입니다");
+      if(work) addSub("오늘 Duty: "+name(duty(today)));
+      else { const nw=nextWork(today); addSub("다음 근무일 "+mdw(nw)+" Duty: "+name(duty(nw))); }
+    }
+    return;
+  }
+  if(work){ h.innerHTML="오늘은 <em>"+name(duty(today))+"</em> Duty 입니다"; addSub(matchLine(R),"res"); }
+  else {
+    h.innerHTML="오늘은 Duty가 없는 날입니다";
+    const nw=nextWork(today);
+    addSub((hol?hol+" · ":"")+"다음 근무일 "+mdw(nw)+" Duty는 "+name(duty(nw))+"입니다");
+    addSub(matchLine(res(nw)),"res");
+  }
+}
+
+/* ---------- roster ---------- */
+function renderRoster(){
+  $("monthTitle").textContent=viewY+"년 "+viewM+"월 Duty 표";
+  const first=viewY+"-"+String(viewM).padStart(2,"0")+"-01";
+  let mon=mondayOf(first); if(+addDays(mon,2).slice(5,7)!==viewM) mon=addDays(mon,7);
+  const r=$("roster"); r.innerHTML="";
+  const frag=document.createDocumentFragment();
+  for(let w=0;w<6;w++){
+    const wk=addDays(mon,7*w); if(+addDays(wk,2).slice(5,7)!==viewM) break;
+    const row=document.createElement("div"); row.className="week";
+    const lab=document.createElement("div");
+    lab.innerHTML='<div class="rl" style="padding-block:5px">&nbsp;</div><div class="rl">Duty</div><div class="rl">전공의</div>';
+    row.appendChild(lab);
+    [0,1,2,3,4].map(i=>addDays(wk,i)).forEach(iso=>{
+      const col=document.createElement("div");
+      const out=+iso.slice(5,7)!==viewM;
+      const dh=document.createElement("div"); dh.className="dh"+(iso===today?" now":"")+(out?" out":"");
+      dh.textContent=(+iso.slice(5,7))+"/"+(+iso.slice(8))+" "+DOW[dow(iso)];
+      col.appendChild(dh);
+      const y=document.createElement("div"); y.className="ycell";
+      if(!isWork(iso)){
+        const off=document.createElement("div"); off.className="cell off"+(out?" out":"");
+        off.textContent=holidayName(iso)||"휴일"; col.appendChild(off);
+      } else {
+        const p=duty(iso);
+        const b=document.createElement("button"); b.type="button";
+        b.className="cell duty"+(p===me&&me?" me":"")+(sel.includes(iso)?" sel":"")+(out?" out":"");
+        b.innerHTML='<span class="p"></span><span class="c"></span>'+(isSwapped(iso)?'<span class="sw" title="교환됨">↔</span>':"");
+        b.children[0].textContent=PEOPLE[p]; b.children[1].textContent=p;
+        b.setAttribute("aria-label",mdw(iso)+" Duty "+PEOPLE[p]+(sel.includes(iso)?" 선택됨":""));
+        b.addEventListener("click",()=>toggleSel(iso));
+        col.appendChild(b);
+        const R=res(iso), L=resLabel(R);
+        if(isAbsent(iso)){ y.textContent="휴가"; y.classList.add("away"); }
+        else if(L){ y.textContent=L; y.classList.add("on"); if(me===RESIDENT.key) y.classList.add("mine"); if(resConflict(R)){ y.classList.add("warn"); y.textContent+=" ⚠"; } }
+      }
+      if(out) y.style.opacity=".45";
+      col.appendChild(y);
+      row.appendChild(col);
+    });
+    frag.appendChild(row);
+  }
+  r.appendChild(frag);
+}
+
+/* ---------- swap ---------- */
+function toggleSel(iso){
+  const i=sel.indexOf(iso);
+  if(i>=0) sel.splice(i,1); else { if(sel.length>=2) sel.shift(); sel.push(iso); }
+  $("swapMsg").textContent=""; $("undoSwap").hidden=true; lastSaved=null; renderAll();
+}
+function renderSwap(){
+  const [a,b]=sel;
+  const fill=(slot,v,inp,iso)=>{ $(slot).classList.toggle("filled",!!iso); $(v).textContent=iso?mdw(iso)+" · "+PEOPLE[duty(iso)]:"표에서 선택"; $(inp).value=iso||""; };
+  fill("slotA","slotAv","dateA",a); fill("slotB","slotBv","dateB",b);
+  const pv=$("preview"); let err="";
+  if(a&&b){
+    const pa=duty(a), pb=duty(b);
+    if(pa===pb) err="두 날짜 모두 "+name(pa)+" Duty 입니다. 다른 교수님 날짜를 골라주세요.";
+    if(!err){
+      const ga=stepWork(a,-3), gb=stepWork(b,-3);
+      pv.hidden=false; pv.innerHTML="";
+      const line=html=>{ const s=document.createElement("span"); s.innerHTML=html; pv.appendChild(s); };
+      line("<b>Duty</b> "+mdw(a)+" "+PEOPLE[pa]+" → <b>"+PEOPLE[pb]+"</b>, "+mdw(b)+" "+PEOPLE[pb]+" → <b>"+PEOPLE[pa]+"</b>");
+      line("<b>Gross exam</b> (함께 이동) "+mdw(ga)+" → <b>"+PEOPLE[pb]+"</b>, "+mdw(gb)+" → <b>"+PEOPLE[pa]+"</b>");
+      const ma=resMatchText(res(a)), mb=resMatchText(res(b));
+      if(ma||mb) line("<b>전공의 매칭</b>은 날짜에 그대로 남습니다"+(ma?" · "+mdw(a)+" "+ma:"")+(mb?" · "+mdw(b)+" "+mb:""));
+    }
+  }
+  if(!(a&&b)||err) pv.hidden=true;
+  if(err){ $("swapMsg").className="msg err"; $("swapMsg").textContent=err; }
+  $("saveSwap").disabled=!(a&&b)||!!err||!editableUI();
+}
+function pickDate(idx,val){
+  if(!val) return;
+  if(!isWork(val)){ $("swapMsg").className="msg err"; $("swapMsg").textContent=mdw(val)+"은 근무일이 아닙니다."; renderSwap(); return; }
+  sel[idx]=val; sel=sel.filter(Boolean); $("swapMsg").textContent=""; renderAll();
+}
+async function saveSwap(){
+  const [a,b]=sel; if(!a||!b) return;
+  if(!(await requireEdit())) return roMsg("swapMsg");
+  const rec={a:a<b?a:b, b:a<b?b:a, createdAt:new Date().toISOString(), who:me||""};
+  $("saveSwap").disabled=true;
+  try{
+    lastSaved=await S.add("swaps",rec);
+    sel=[]; renderAll();
+    $("swapMsg").className="msg ok"; $("swapMsg").textContent="저장했습니다: "+mdw(rec.a)+" ↔ "+mdw(rec.b);
+    $("undoSwap").hidden=false;
+  }catch(e){ failMsg("swapMsg","교환을"); renderSwap(); }
+}
+async function undoSwap(){
+  if(!lastSaved) return;
+  const id=lastSaved, btn=$("undoSwap"); btn.disabled=true;
+  try{ await S.del("swaps",id); lastSaved=null; btn.hidden=true; renderAll(); $("swapMsg").className="msg ok"; $("swapMsg").textContent="방금 저장한 교환을 취소했습니다."; }
+  catch(e){ $("swapMsg").className="msg err"; $("swapMsg").textContent="취소하지 못했습니다. 아래 교환 내역에서 취소해 주세요."; }
+  btn.disabled=false;
+}
+function roMsg(id){ $(id).className="msg err"; $(id).textContent= S.mode==="firebase" ? "비밀번호를 입력해야 수정할 수 있습니다." : "보기 전용이라 수정할 수 없습니다."; }
+function failMsg(id,what){ $(id).className="msg err"; $(id).textContent=what+" 저장하지 못했습니다. "+(S.mode==="firebase"&&!S.canWrite?"비밀번호를 다시 입력해 주세요.":"잠시 후 다시 시도해 주세요."); }
+function renderHist(){
+  const ul=$("hist"); ul.innerHTML="";
+  const list=[...swaps].sort((x,y)=>String(y.createdAt).localeCompare(String(x.createdAt)));
+  if(!list.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="아직 교환 내역이 없습니다."; ul.appendChild(li); return; }
+  list.forEach(s=>{
+    const li=document.createElement("li"), left=document.createElement("div");
+    const valid=isWork(s.a)&&isWork(s.b);
+    const t=document.createElement("div");
+    t.textContent=valid ? mdw(s.a)+" "+PEOPLE[duty(s.a)]+" ↔ "+mdw(s.b)+" "+PEOPLE[duty(s.b)] : mdw(s.a)+" ↔ "+mdw(s.b);
+    const w=document.createElement("div"); w.className="when"; const c=new Date(s.createdAt);
+    w.textContent=(isNaN(c)?"":(c.getMonth()+1)+"/"+c.getDate()+" 저장")+(s.who&&PEOPLE[s.who]?" · "+PEOPLE[s.who]:"");
+    left.appendChild(t); left.appendChild(w);
+    if(!valid){ const bad=document.createElement("div"); bad.className="bad"; bad.textContent="휴일로 바뀐 날이 있어 적용되지 않습니다"; left.appendChild(bad); }
+    const del=document.createElement("button"); del.type="button"; del.className="link";
+    del.textContent=pendingDel===s.id?"정말 취소할까요?":"교환 취소"; del.disabled=!editableUI();
+    del.addEventListener("click",async()=>{
+      if(pendingDel!==s.id){ pendingDel=s.id; renderHist(); return; }
+      pendingDel=null;
+      if(!(await requireEdit())) { roMsg("swapMsg"); renderHist(); return; }
+      try{ await S.del("swaps",s.id); }catch(e){ failMsg("swapMsg","취소를"); renderHist(); }
+    });
+    li.appendChild(left); li.appendChild(del); ul.appendChild(li);
+  });
+}
+
+/* ---------- resident absences ---------- */
+function renderAbs(){
+  const ul=$("absList"); ul.innerHTML="";
+  $("absAdd").disabled=!editableUI();
+  const list=[...absences].sort((a,b)=>a.from.localeCompare(b.from)).filter(a=>a.to>=addDays(realToday,-60));
+  if(!list.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="등록된 휴가·학회가 없습니다."; ul.appendChild(li); return; }
+  list.forEach(a=>{
+    const li=document.createElement("li"), t=document.createElement("div");
+    t.textContent=(a.from===a.to?mdw(a.from):mdw(a.from)+" ~ "+mdw(a.to))+" · "+(a.kind||"휴가");
+    const del=document.createElement("button"); del.type="button"; del.className="link"; del.textContent="삭제"; del.disabled=!editableUI();
+    del.onclick=async()=>{ if(!(await requireEdit())) return roMsg("absMsg"); try{ await S.del("absences",a.id); }catch(e){ failMsg("absMsg","삭제를"); } };
+    li.appendChild(t); li.appendChild(del); ul.appendChild(li);
+  });
+}
+async function addAbs(){
+  const f=$("absFrom").value, t=$("absTo").value||f, k=$("absKind").value;
+  if(!f){ $("absMsg").className="msg err"; $("absMsg").textContent="시작일을 골라주세요."; return; }
+  if(t<f){ $("absMsg").className="msg err"; $("absMsg").textContent="종료일이 시작일보다 빠릅니다."; return; }
+  if(!(await requireEdit())) return roMsg("absMsg");
+  try{ await S.add("absences",{from:f,to:t,kind:k,createdAt:new Date().toISOString()}); $("absMsg").className="msg ok"; $("absMsg").textContent="추가했습니다."; $("absFrom").value=""; $("absTo").value=""; }
+  catch(e){ failMsg("absMsg","휴가를"); }
+}
+
+/* ---------- holidays ---------- */
+function renderHol(){
+  $("holYear").textContent=holYear; $("holAdd").disabled=!editableUI();
+  const ul=$("holList"); ul.innerHTML="";
+  const arr=[...new Set([...Object.keys(BASE_HOLIDAYS),...Object.keys(holDocs)].filter(d=>d.startsWith(holYear+"-")))].sort();
+  if(!arr.length){ const li=document.createElement("li"); li.className="empty"; li.textContent=holYear+"년 공휴일이 아직 없습니다. 위에서 추가해 주세요."; ul.appendChild(li); }
+  arr.forEach(d=>{
+    const li=document.createElement("li"), h=holDocs[d], base=BASE_HOLIDAYS[d];
+    const working=h&&h.off===false, nm=(h&&h.off&&h.name)||base||"공휴일";
+    const l=document.createElement("span"); l.innerHTML='<span class="dt"></span> <span class="nm"></span>';
+    l.children[0].textContent=d.slice(5).replace("-","/")+" "+DOW[dow(d)];
+    l.children[1].textContent=nm+(working?" (근무)":""); if(working) l.children[1].className="x";
+    const b=document.createElement("button"); b.type="button"; b.className="link"; b.disabled=!editableUI();
+    if(base&&!h){ b.textContent="근무일로"; b.onclick=()=>setHol(d,{off:false,name:base}); }
+    else if(base&&working){ b.textContent="되돌리기"; b.onclick=()=>delHol(d); }
+    else { b.textContent="삭제"; b.onclick=()=>delHol(d); }
+    li.appendChild(l); li.appendChild(b); ul.appendChild(li);
+  });
+}
+async function setHol(d,body){
+  if(!(await requireEdit())) return roMsg("holMsg");
+  try{ await S.set("holidays",d,{date:d,...body}); $("holMsg").className="msg ok"; $("holMsg").textContent="저장했습니다: "+mdw(d); }
+  catch(e){ failMsg("holMsg","공휴일을"); }
+}
+async function delHol(d){
+  if(!(await requireEdit())) return roMsg("holMsg");
+  try{ await S.del("holidays",d); }catch(e){ failMsg("holMsg","삭제를"); }
+}
+
+/* ---------- misc ---------- */
+function renderStore(){
+  const s=$("store");
+  if(S.mode==="firebase"){ s.className="store on"; s.textContent=S.canWrite?"편집 가능 · 모든 교수님께 같은 표가 보입니다":"공유 저장 · 수정할 때 비밀번호를 묻습니다"; }
+  else if(S.mode==="claude"){ s.className="store on"; s.textContent=S.canWrite?"공유 저장 · 모든 교수님께 같은 표가 보입니다":"보기 전용 · 수정은 초대받은 분만 가능합니다"; }
+  else { s.className="store"; s.textContent="미리보기 · 이 기기에만 저장됩니다"; }
+  const ac=$("acct");
+  if(S.mode==="firebase" && S.canWrite){
+    ac.hidden=false; ac.innerHTML="";
+    const t=document.createElement("span"); t.textContent="이 기기는 수정 권한으로 로그인되어 있습니다.";
+    const pw=document.createElement("button"); pw.type="button"; pw.textContent="비밀번호 변경"; pw.onclick=openPw;
+    const lo=document.createElement("button"); lo.type="button"; lo.textContent="로그아웃"; lo.onclick=()=>S.auth.signOut();
+    ac.append(t,pw,lo);
+  } else ac.hidden=true;
+}
+function openPw(){
+  const dlg=$("pwDlg"); $("pwNew").value=""; $("pwMsg").textContent="";
+  $("pwCancel").onclick=()=>dlg.close();
+  $("pwForm").onsubmit=async e=>{
+    e.preventDefault(); const v=$("pwNew").value;
+    if(v.length<6){ $("pwMsg").textContent="6자 이상으로 정해 주세요."; return; }
+    try{ await S.auth.currentUser.updatePassword(v); dlg.close(); alert("비밀번호를 바꿨습니다."); }
+    catch(err){ $("pwMsg").textContent = err&&err.code==="auth/requires-recent-login" ? "보안을 위해 로그아웃 후 다시 로그인한 뒤 바꿔 주세요." : "바꾸지 못했습니다."; }
+  };
+  dlg.showModal();
+}
+function exportDocx(){
+  const bytes=docxBytes(viewY,viewM);
+  const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  const fname=viewY+"년 "+viewM+"월 업무계획표.docx";
+  if(S.mode==="claude"){
+    (async()=>{ try{ const dl=await window.claude.use("downloads"); if(!dl) throw 0; await dl.save({filename:fname,data:blob}); }
+      catch(e){ const b=$("docxBtn"); b.textContent="저장하지 못했습니다"; setTimeout(()=>{ b.textContent="docx 저장"; },2500); } })();
+    return;
+  }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fname;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+}
+function renderAll(){ renderHero(); renderRoster(); renderSwap(); renderHist(); renderAbs(); renderHol(); renderStore(); }
+function setView(iso){ const tm=tableMonth(iso); const w=dow(iso); const ref=(w===0||w===6)?iso:null; viewY=ref?+ref.slice(0,4):tm.y; viewM=ref?+ref.slice(5,7):tm.m; }
+
+async function init(){
+  const s=$("meSel");
+  const add=(v,t)=>{ const o=document.createElement("option"); o.value=v; o.textContent=t; s.appendChild(o); };
+  add("","선택 안 함");
+  ORDER.forEach(k=>add(k,PEOPLE[k]+" 교수님 ("+k+")"));
+  add(RESIDENT.key,"전공의 "+RESIDENT.name+" ("+RESIDENT.key+")");
+  s.value=me;
+  s.addEventListener("change",()=>{ me=s.value; try{ localStorage.setItem("duty.me",me); }catch(e){} renderAll(); });
+  $("simDate").value=today;
+  $("simDate").addEventListener("change",e=>{ if(e.target.value){ today=e.target.value; setView(today); renderAll(); } });
+  $("simReset").onclick=()=>{ today=realToday; $("simDate").value=today; setView(today); renderAll(); };
+  $("prevM").onclick=()=>{ viewM--; if(viewM<1){viewM=12;viewY--;} renderRoster(); };
+  $("nextM").onclick=()=>{ viewM++; if(viewM>12){viewM=1;viewY++;} renderRoster(); };
+  $("thisM").onclick=()=>{ setView(today); renderRoster(); };
+  $("docxBtn").onclick=exportDocx;
+  $("dateA").addEventListener("change",e=>pickDate(0,e.target.value));
+  $("dateB").addEventListener("change",e=>pickDate(1,e.target.value));
+  $("saveSwap").onclick=saveSwap; $("undoSwap").onclick=undoSwap;
+  $("clearSel").onclick=()=>{ sel=[]; $("swapMsg").textContent=""; renderAll(); };
+  $("absAdd").onclick=addAbs;
+  $("absFrom").addEventListener("change",e=>{ if(!$("absTo").value) $("absTo").value=e.target.value; });
+  $("holAdd").onclick=()=>{ const d=$("holDate").value, n=$("holName").value.trim(); if(!d){ $("holMsg").className="msg err"; $("holMsg").textContent="날짜를 골라주세요."; return; } setHol(d,{off:true,name:n||"임시공휴일"}); $("holName").value=""; holYear=+d.slice(0,4); };
+  $("holPrev").onclick=()=>{ holYear--; renderHol(); };
+  $("holNext").onclick=()=>{ holYear++; renderHol(); };
+  $("people").innerHTML=ORDER.map(k=>"<span><b>"+k+"</b>"+PEOPLE[k]+"</span>").join("")+"<span><b>Y</b>"+RESIDENT.name+" (전공의)</span><span>순번: E M I O D H H · E M I O D A A</span>";
+  setView(today); recompute(); renderAll();
+  try{ await initBackend(); }catch(e){ S.mode="local"; }
+  S.listen("swaps",docs=>{ swaps=docs; recompute(); renderAll(); });
+  S.listen("holidays",docs=>{ const m={}; docs.forEach(v=>{ if(v&&v.date) m[v.date]={off:!!v.off,name:v.name||""}; }); holDocs=m; recompute(); renderAll(); });
+  S.listen("absences",docs=>{ absences=docs.filter(a=>a.from&&a.to); recompute(); renderAll(); });
+  renderAll();
+}
+init();
+})();
+</script>
+</body>
+</html>
