@@ -67,6 +67,7 @@ button{cursor:pointer}
 .status .sub{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink-2)}
 .status .sub .hi{color:var(--eosin);font-weight:600}
 .status .sub .res{color:var(--hema);font-weight:600}
+.status .sub .match{align-self:flex-start;font-size:16px;font-weight:700;color:var(--eosin);background:var(--eosin-soft);border:1px solid var(--eosin);border-radius:8px;padding:5px 10px;margin-top:2px}
 .sim{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:12px;border-top:1px dashed var(--line);font-size:12px;color:var(--ink-3)}
 .sim input{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font-size:12px}
 .sim button{background:none;border:0;color:var(--hema);font-size:12px;padding:2px 4px;text-decoration:underline}
@@ -81,7 +82,7 @@ button{cursor:pointer}
 .roster{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .week{display:grid;grid-template-columns:68px repeat(5,minmax(0,1fr));border-top:1px solid var(--line)}
 .week:first-child{border-top:0}
-.week > div{border-left:1px solid var(--line);min-width:0;display:grid;grid-template-rows:auto 1fr auto}
+.week > div{border-left:1px solid var(--line);min-width:0;display:grid;grid-template-rows:auto 1fr;grid-auto-rows:auto}
 .week > div:first-child{border-left:0}
 .rl{font-size:11px;color:var(--ink-3);padding:6px 8px;display:flex;align-items:center;line-height:1.25;background:var(--surface-2)}
 .rl + .rl{border-top:1px solid var(--line)}
@@ -99,11 +100,13 @@ button.cell:hover{background:var(--surface-2)}
 .cell.duty.me .sw{color:var(--hema-ink)}
 .cell.off{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--hatch) 7px 8px);color:var(--ink-3);font-size:11px;line-height:1.2}
 .cell.out{opacity:.45}
-.ycell{font-size:11px;line-height:1.25;text-align:center;padding:4px 2px;min-height:24px;border-top:1px dashed var(--line);color:var(--ink-3);display:flex;align-items:center;justify-content:center}
+.ycell{font-size:11px;line-height:1.25;word-break:keep-all;text-align:center;padding:4px 2px;min-height:24px;border-top:1px dashed var(--line);color:var(--ink-3);display:flex;align-items:center;justify-content:center}
 .ycell.on{color:var(--eosin);font-weight:600}
 .ycell.mine{background:var(--eosin-soft)}
 .ycell.away{color:var(--ink-3);font-style:italic}
 .ycell.warn{color:var(--warn)}
+.vcell{font-size:11px;line-height:1.25;text-align:center;padding:4px 2px;min-height:22px;border-top:1px dashed var(--line);color:var(--ok);word-break:keep-all;display:flex;align-items:center;justify-content:center}
+.cell .lv{position:absolute;top:3px;left:4px;font-size:10px;color:var(--warn);font-weight:700}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-3)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
 .legend .l1{background:var(--hema)}
@@ -215,11 +218,11 @@ dialog .actions{justify-content:flex-end;margin-top:6px}
     <div class="roster" id="roster"></div>
     <div class="legend">
       <span><i class="l1"></i>나의 Duty</span>
-      <span><i class="l2"></i>전공의(Y) 일정</span>
+      <span id="resLegend"><i class="l2"></i>전공의(Y) 일정</span>
       <span><i class="l3"></i>토·일·공휴일</span>
       <span><b style="color:var(--eosin)">↔</b> 교환된 날</span>
     </div>
-    <p class="note">Duty = Gross exam check · Bx &amp; cytology · Frozen · FNA 담당. Duty 칸을 눌러 교환할 날짜를 고르세요. 전공의 줄: check = Gross exam check·Frozen, cy = Cytology·FNA, bx = Biopsy·Frozen, 고정 = 고정조직 gross, 스크린 = 슬라이드 스크리닝.</p>
+    <p class="note">Duty = Gross exam check · Bx &amp; cytology · Frozen · FNA 담당. Duty 칸을 눌러 교환할 날짜를 고르세요.<span id="resNote"> 전공의 줄: check = Gross exam check·Frozen, Biopsy = Biopsy·Frozen, gross = 고정조직 gross exam, 스크리닝 = 슬라이드 스크리닝.</span></p>
   </section>
 
   <section class="sec">
@@ -255,9 +258,23 @@ dialog .actions{justify-content:flex-end;margin-top:6px}
     </div>
   </section>
 
-  <details class="panel" id="absPanel">
+  <details class="panel" id="pvPanel">
+    <summary>교수님 휴가</summary>
+    <p class="note">등록한 휴가는 Duty 표의 휴가 줄에 표시됩니다 (전공의 휴가도 함께 표시). 휴가 중에 본인 Duty가 있으면 ⚠로 알려 드리니, 위에서 맞교환해 주세요.</p>
+    <div class="hrow">
+      <select id="pvWho" aria-label="교수님"></select>
+      <input type="date" id="pvFrom" aria-label="시작일">
+      <span>~</span>
+      <input type="date" id="pvTo" aria-label="종료일">
+      <select id="pvKind" aria-label="종류"><option>휴가</option><option>학회</option><option>기타</option></select>
+      <button class="btn" id="pvAdd" type="button">추가</button>
+      <span class="msg" id="pvMsg"></span>
+    </div>
+    <ul class="hist" id="pvList"></ul>
+  </details>
+
+  <details class="panel" id="absPanel" hidden>
     <summary>전공의 휴가·학회</summary>
-    <p class="note">전공의(Y)는 교환하지 않고, 휴가·학회 날은 통째로 빠집니다. 그 주 Gross exam check 날에 근무하면 접수일에는 계속 Y가 들어갑니다.</p>
     <div class="hrow">
       <input type="date" id="absFrom" aria-label="시작일">
       <span>~</span>
@@ -328,8 +345,9 @@ const FIREBASE_CONFIG = {
   storageBucket: "pathology-department-duty.firebasestorage.app",
   messagingSenderId: "802715012949",
   appId: "1:802715012949:web:1ee847ba9e27405c5a69dc"
-};   // 예: { apiKey:"...", authDomain:"...", projectId:"...", appId:"..." }
-const EDITOR_EMAIL = "mintcat130+duty@gmail.com";        // Firebase Authentication에 만든 공용 계정 이메일
+};
+const EDITOR_EMAIL = "mintcat130+duty@gmail.com";   // Firebase Authentication에 만든 공용 계정 이메일
+const CALENDAR_FEED_URL = "";   // Google Apps Script 웹 앱 주소 (과 휴가 캘린더). 비워 두면 사용 안 함
 </script>
 
 <script>
@@ -360,6 +378,8 @@ const BASE_HOLIDAYS = {
 let swaps = [];      // {id,a,b,createdAt,who}
 let holDocs = {};    // date -> {off,name}
 let absences = [];   // {id,from,to,kind}
+let profLeaves = []; // {id,who,from,to,kind}
+let calLeaves = [];  // 캘린더에서 온 휴가 {who,from,to,kind,half,cal:true}
 let overrides = {};
 const cache = new Map();
 
@@ -409,7 +429,17 @@ function isSwapped(iso){ return overrides[iso] && overrides[iso]!==baseDuty(iso)
    - 같은 날 겹치면 check·고정·스크리닝이 우선, cytology·biopsy는 빠짐 (biopsy+접수는 정상) */
 let resMap = new Map(), resBuiltTo = null, resNominal = [];
 function gcWeekday(y,m){ const k=(y-RES_BASE.y)*12+(m-RES_BASE.m); return (((RES_BASE.wd+k)%5)+5)%5; }
-function isAbsent(iso){ return absences.some(a=>a.from<=iso && iso<=a.to); }
+function allProfLeaves(){ return profLeaves.concat(calLeaves.filter(a=>PEOPLE[a.who])); }
+function resLeaves(){ return absences.concat(calLeaves.filter(a=>a.who===RESIDENT.key)); }
+function onLeave(iso){ return allProfLeaves().filter(a=>a.from<=iso && iso<=a.to); }
+function leaveNames(iso){
+  const m=new Map(); onLeave(iso).forEach(a=>{ const full=!a.half; m.set(a.who, (m.get(a.who)||false)||full); });
+  const n=[...m].map(([w,full])=>PEOPLE[w]+(full?"":"(½)"));
+  if(isAbsent(iso)) n.push(RESIDENT.name+"("+RESIDENT.key+")");
+  else if(resLeaves().some(a=>a.half&&a.from<=iso&&iso<=a.to)) n.push(RESIDENT.name+"("+RESIDENT.key+")(½)");
+  return n;
+}
+function isAbsent(iso){ return resLeaves().some(a=>!a.half && a.from<=iso && iso<=a.to); }
 function weekdaysBetween(a,b){ let n=0,d=a; while(d<b){ d=addDays(d,1); const w=dow(d); if(w>=1&&w<=5) n++; } return n; }
 function buildRes(until){
   resMap=new Map(); resNominal=[];
@@ -444,8 +474,8 @@ function res(iso){
   return resMap.get(iso)||{};
 }
 function resLabel(r){
-  if(r.gc) return "check"; if(r.cy) return "cy"; if(r.bx) return "bx";
-  if(r.fix) return "고정"; if(r.scr) return "스크린"; return "";
+  if(r.gc) return "check"; if(r.cy) return "Cytology, FNA"; if(r.bx) return "Biopsy";
+  if(r.fix) return "gross"; if(r.scr) return "스크리닝"; return "";
 }
 function resConflict(r){ return [r.gc,r.cy,r.bx,r.fix,r.scr].filter(Boolean).length>1; }
 function resMatchText(r){
@@ -543,20 +573,6 @@ const $=id=>document.getElementById(id);
 const S={mode:"local", canWrite:true, ready:false};
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
 async function initBackend(){
-  if(FIREBASE_CONFIG){
-    const v="10.12.2", base="https://www.gstatic.com/firebasejs/"+v+"/";
-    await loadScript(base+"firebase-app-compat.js");
-    await Promise.all([loadScript(base+"firebase-auth-compat.js"),loadScript(base+"firebase-firestore-compat.js")]);
-    firebase.initializeApp(FIREBASE_CONFIG);
-    const fs=firebase.firestore(), auth=firebase.auth();
-    S.mode="firebase"; S.canWrite=false; S.auth=auth;
-    S.listen=(col,fn)=>fs.collection(col).onSnapshot(s=>fn(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{});
-    S.add=async(col,data)=>(await fs.collection(col).add(data)).id;
-    S.set=(col,id,data)=>fs.collection(col).doc(id).set(data);
-    S.del=(col,id)=>fs.collection(col).doc(id).delete();
-    auth.onAuthStateChanged(u=>{ S.canWrite=!!u; renderAll(); });
-    return;
-  }
   if(window.claude && window.claude.use){
     const db=await window.claude.use("db");
     if(db){
@@ -569,6 +585,20 @@ async function initBackend(){
       return;
     }
   }
+  if(FIREBASE_CONFIG){ try{
+    const v="10.12.2", base="https://www.gstatic.com/firebasejs/"+v+"/";
+    await loadScript(base+"firebase-app-compat.js");
+    await Promise.all([loadScript(base+"firebase-auth-compat.js"),loadScript(base+"firebase-firestore-compat.js")]);
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const fs=firebase.firestore(), auth=firebase.auth();
+    S.mode="firebase"; S.canWrite=false; S.auth=auth;
+    S.listen=(col,fn)=>fs.collection(col).onSnapshot(s=>fn(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{});
+    S.add=async(col,data)=>(await fs.collection(col).add(data)).id;
+    S.set=(col,id,data)=>fs.collection(col).doc(id).set(data);
+    S.del=(col,id)=>fs.collection(col).doc(id).delete();
+    auth.onAuthStateChanged(u=>{ S.canWrite=!!u; renderAll(); });
+    return;
+  }catch(e){ S.mode="local"; S.canWrite=true; } }
   // 미리보기: 이 기기 브라우저에만 저장
   S.mode="local"; const L={};
   const key=c=>"duty.local."+c;
@@ -652,14 +682,15 @@ function renderHero(){
   if(me){
     if(work && duty(today)===me){
       h.innerHTML="오늘은 <em>Duty</em> 입니다";
-      addSub(matchLine(R),"res");
+      addSub(matchLine(R),"match");
       const nw=nextWork(today);
       if(duty(nw)===me){ addSub("다음 근무일 "+longDay(nw)+"도 Duty 입니다"); addSub("오늘 오후에 슬라이드가 나옵니다","hi"); }
       else { const nx=nextDutyOf(me,today); if(nx) addSub("그다음 Duty는 "+longDay(nx)+" 입니다"); }
     } else {
       const nx=nextDutyOf(me,today);
+      if(nx && onLeave(nx).some(a=>a.who===me)) addSub("⚠ 휴가 기간에 Duty가 있습니다. 맞교환이 필요합니다","hi");
       h.innerHTML = nx ? "다음 Duty는 <em>"+longDay(nx)+"</em> 입니다" : "예정된 Duty가 없습니다";
-      if(nx){ const m=matchLine(res(nx)); if(m) addSub("그날 "+m,"res"); }
+      if(nx){ const m=matchLine(res(nx)); if(m) addSub("그날 "+m,"match"); }
       if(work && nx && nextWork(today)===nx) addSub("오늘 오후에 슬라이드가 나옵니다","hi");
       if(!work) addSub(hol?"오늘은 "+hol+"입니다":"오늘은 Duty가 없는 날입니다");
       if(work) addSub("오늘 Duty: "+name(duty(today)));
@@ -667,12 +698,12 @@ function renderHero(){
     }
     return;
   }
-  if(work){ h.innerHTML="오늘은 <em>"+name(duty(today))+"</em> Duty 입니다"; addSub(matchLine(R),"res"); }
+  if(work){ h.innerHTML="오늘은 <em>"+name(duty(today))+"</em> Duty 입니다"; addSub(matchLine(R),"match"); const lv=leaveNames(today); if(lv.length) addSub("오늘 휴가: "+lv.join(", ")); }
   else {
     h.innerHTML="오늘은 Duty가 없는 날입니다";
     const nw=nextWork(today);
     addSub((hol?hol+" · ":"")+"다음 근무일 "+mdw(nw)+" Duty는 "+name(duty(nw))+"입니다");
-    addSub(matchLine(res(nw)),"res");
+    addSub(matchLine(res(nw)),"match");
   }
 }
 
@@ -682,12 +713,15 @@ function renderRoster(){
   const first=viewY+"-"+String(viewM).padStart(2,"0")+"-01";
   let mon=mondayOf(first); if(+addDays(mon,2).slice(5,7)!==viewM) mon=addDays(mon,7);
   const r=$("roster"); r.innerHTML="";
+  const isRes=me===RESIDENT.key;
+  $("resLegend").hidden=!isRes; $("resNote").hidden=!isRes;
   const frag=document.createDocumentFragment();
   for(let w=0;w<6;w++){
     const wk=addDays(mon,7*w); if(+addDays(wk,2).slice(5,7)!==viewM) break;
     const row=document.createElement("div"); row.className="week";
     const lab=document.createElement("div");
-    lab.innerHTML='<div class="rl" style="padding-block:5px">&nbsp;</div><div class="rl">Duty</div><div class="rl">전공의</div>';
+    const wdays=[0,1,2,3,4].map(i=>addDays(wk,i)), hasLv=wdays.some(d=>isWork(d)&&leaveNames(d).length);
+    lab.innerHTML='<div class="rl" style="padding-block:5px">&nbsp;</div><div class="rl">Duty</div>'+(isRes?'<div class="rl">전공의</div>':'')+(hasLv?'<div class="rl">휴가</div>':'');
     row.appendChild(lab);
     [0,1,2,3,4].map(i=>addDays(wk,i)).forEach(iso=>{
       const col=document.createElement("div");
@@ -703,17 +737,19 @@ function renderRoster(){
         const p=duty(iso);
         const b=document.createElement("button"); b.type="button";
         b.className="cell duty"+(p===me&&me?" me":"")+(sel.includes(iso)?" sel":"")+(out?" out":"");
-        b.innerHTML='<span class="p"></span><span class="c"></span>'+(isSwapped(iso)?'<span class="sw" title="교환됨">↔</span>':"");
+        const dutyAway=onLeave(iso).some(a=>a.who===p);
+        b.innerHTML='<span class="p"></span><span class="c"></span>'+(isSwapped(iso)?'<span class="sw" title="교환됨">↔</span>':"")+(dutyAway?'<span class="lv" title="Duty 교수님 휴가">⚠</span>':"");
         b.children[0].textContent=PEOPLE[p]; b.children[1].textContent=p;
         b.setAttribute("aria-label",mdw(iso)+" Duty "+PEOPLE[p]+(sel.includes(iso)?" 선택됨":""));
         b.addEventListener("click",()=>toggleSel(iso));
         col.appendChild(b);
         const R=res(iso), L=resLabel(R);
         if(isAbsent(iso)){ y.textContent="휴가"; y.classList.add("away"); }
-        else if(L){ y.textContent=L; y.classList.add("on"); if(me===RESIDENT.key) y.classList.add("mine"); if(resConflict(R)){ y.classList.add("warn"); y.textContent+=" ⚠"; } }
+        else if(L){ y.textContent=L; y.classList.add("on"); y.classList.add("mine"); if(resConflict(R)){ y.classList.add("warn"); y.textContent+=" ⚠"; } }
       }
       if(out) y.style.opacity=".45";
-      col.appendChild(y);
+      if(isRes) col.appendChild(y);
+      if(hasLv){ const v=document.createElement("div"); v.className="vcell"; if(isWork(iso)) v.textContent=leaveNames(iso).join(", "); if(out) v.style.opacity=".45"; col.appendChild(v); }
       row.appendChild(col);
     });
     frag.appendChild(row);
@@ -804,11 +840,12 @@ function renderHist(){
 function renderAbs(){
   const ul=$("absList"); ul.innerHTML="";
   $("absAdd").disabled=!editableUI();
-  const list=[...absences].sort((a,b)=>a.from.localeCompare(b.from)).filter(a=>a.to>=addDays(realToday,-60));
+  const list=resLeaves().sort((a,b)=>a.from.localeCompare(b.from)).filter(a=>a.to>=addDays(realToday,-60));
   if(!list.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="등록된 휴가·학회가 없습니다."; ul.appendChild(li); return; }
   list.forEach(a=>{
     const li=document.createElement("li"), t=document.createElement("div");
-    t.textContent=(a.from===a.to?mdw(a.from):mdw(a.from)+" ~ "+mdw(a.to))+" · "+(a.kind||"휴가");
+    t.textContent=(a.from===a.to?mdw(a.from):mdw(a.from)+" ~ "+mdw(a.to))+" · "+(a.kind||"휴가")+(a.cal?" · 캘린더":"")+(a.half?" (½, 일정 유지)":"");
+    if(a.cal){ li.appendChild(t); ul.appendChild(li); return; }
     const del=document.createElement("button"); del.type="button"; del.className="link"; del.textContent="삭제"; del.disabled=!editableUI();
     del.onclick=async()=>{ if(!(await requireEdit())) return roMsg("absMsg"); try{ await S.del("absences",a.id); }catch(e){ failMsg("absMsg","삭제를"); } };
     li.appendChild(t); li.appendChild(del); ul.appendChild(li);
@@ -821,6 +858,49 @@ async function addAbs(){
   if(!(await requireEdit())) return roMsg("absMsg");
   try{ await S.add("absences",{from:f,to:t,kind:k,createdAt:new Date().toISOString()}); $("absMsg").className="msg ok"; $("absMsg").textContent="추가했습니다."; $("absFrom").value=""; $("absTo").value=""; }
   catch(e){ failMsg("absMsg","휴가를"); }
+}
+
+/* ---------- professor leaves ---------- */
+function renderPv(){
+  $("pvPanel").hidden = me===RESIDENT.key;
+  $("absPanel").hidden = me!==RESIDENT.key;
+  $("pvAdd").disabled=!editableUI();
+  if(PEOPLE[me] && !$("pvWho").dataset.touched) $("pvWho").value=me;
+  const ul=$("pvList"); ul.innerHTML="";
+  const list=allProfLeaves().filter(a=>a.to>=addDays(realToday,-30)).sort((a,b)=>a.from.localeCompare(b.from));
+  if(!list.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="등록된 휴가가 없습니다."; ul.appendChild(li); return; }
+  list.forEach(a=>{
+    const li=document.createElement("li"), left=document.createElement("div"), t=document.createElement("div");
+    t.textContent=name(a.who)+" · "+(a.from===a.to?mdw(a.from):mdw(a.from)+" ~ "+mdw(a.to))+" · "+(a.kind||"휴가")+(a.half&&!/반차/.test(a.kind||"")?" (½)":"");
+    left.appendChild(t);
+    if(a.cal){ const c=document.createElement("div"); c.className="when"; c.textContent="Google 캘린더에서 가져옴"; left.appendChild(c); }
+    const clash=[]; for(let d=a.from; d<=a.to; d=addDays(d,1)) if(duty(d)===a.who) clash.push(d);
+    if(clash.length){ const w=document.createElement("div"); w.className="bad"; w.textContent="⚠ 휴가 중 Duty: "+clash.map(mdw).join(", ")+" · 맞교환이 필요합니다"; left.appendChild(w); }
+    if(a.cal){ li.appendChild(left); ul.appendChild(li); return; }
+    const del=document.createElement("button"); del.type="button"; del.className="link"; del.textContent="삭제"; del.disabled=!editableUI();
+    del.onclick=async()=>{ if(!(await requireEdit())) return roMsg("pvMsg"); try{ await S.del("profLeaves",a.id); }catch(e){ failMsg("pvMsg","삭제를"); } };
+    li.appendChild(left); li.appendChild(del); ul.appendChild(li);
+  });
+}
+async function addPv(){
+  const who=$("pvWho").value, f=$("pvFrom").value, t=$("pvTo").value||f, k=$("pvKind").value;
+  if(!PEOPLE[who]){ $("pvMsg").className="msg err"; $("pvMsg").textContent="교수님을 골라주세요."; return; }
+  if(!f){ $("pvMsg").className="msg err"; $("pvMsg").textContent="시작일을 골라주세요."; return; }
+  if(t<f){ $("pvMsg").className="msg err"; $("pvMsg").textContent="종료일이 시작일보다 빠릅니다."; return; }
+  if(!(await requireEdit())) return roMsg("pvMsg");
+  try{ await S.add("profLeaves",{who,from:f,to:t,kind:k,createdAt:new Date().toISOString()}); $("pvMsg").className="msg ok"; $("pvMsg").textContent="추가했습니다."; $("pvFrom").value=""; $("pvTo").value=""; }
+  catch(e){ failMsg("pvMsg","휴가를"); }
+}
+
+/* ---------- Google 캘린더 휴가 ---------- */
+async function loadCalendar(){
+  if(!CALENDAR_FEED_URL || S.mode==="claude") return;
+  try{
+    const r=await fetch(CALENDAR_FEED_URL); const j=await r.json();
+    calLeaves=(j.leaves||[]).filter(a=>a&&a.who&&a.from&&a.to&&(PEOPLE[a.who]||a.who===RESIDENT.key))
+      .map(a=>({who:String(a.who),from:String(a.from),to:String(a.to),kind:String(a.kind||"휴가"),half:!!a.half,cal:true}));
+    recompute(); renderAll();
+  }catch(e){ /* 캘린더를 못 읽어도 앱은 그대로 동작 */ }
 }
 
 /* ---------- holidays ---------- */
@@ -890,7 +970,7 @@ function exportDocx(){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fname;
   document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
 }
-function renderAll(){ renderHero(); renderRoster(); renderSwap(); renderHist(); renderAbs(); renderHol(); renderStore(); }
+function renderAll(){ renderHero(); renderRoster(); renderSwap(); renderHist(); renderPv(); renderAbs(); renderHol(); renderStore(); }
 function setView(iso){ const tm=tableMonth(iso); const w=dow(iso); const ref=(w===0||w===6)?iso:null; viewY=ref?+ref.slice(0,4):tm.y; viewM=ref?+ref.slice(5,7):tm.m; }
 
 async function init(){
@@ -913,6 +993,11 @@ async function init(){
   $("saveSwap").onclick=saveSwap; $("undoSwap").onclick=undoSwap;
   $("clearSel").onclick=()=>{ sel=[]; $("swapMsg").textContent=""; renderAll(); };
   $("absAdd").onclick=addAbs;
+  { const w=$("pvWho"); const o0=document.createElement("option"); o0.value=""; o0.textContent="교수님 선택"; w.appendChild(o0);
+    ORDER.forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=PEOPLE[k]+" 교수님"; w.appendChild(o); });
+    w.addEventListener("change",()=>{ w.dataset.touched="1"; }); }
+  $("pvAdd").onclick=addPv;
+  $("pvFrom").addEventListener("change",e=>{ if(!$("pvTo").value) $("pvTo").value=e.target.value; });
   $("absFrom").addEventListener("change",e=>{ if(!$("absTo").value) $("absTo").value=e.target.value; });
   $("holAdd").onclick=()=>{ const d=$("holDate").value, n=$("holName").value.trim(); if(!d){ $("holMsg").className="msg err"; $("holMsg").textContent="날짜를 골라주세요."; return; } setHol(d,{off:true,name:n||"임시공휴일"}); $("holName").value=""; holYear=+d.slice(0,4); };
   $("holPrev").onclick=()=>{ holYear--; renderHol(); };
@@ -922,6 +1007,8 @@ async function init(){
   try{ await initBackend(); }catch(e){ S.mode="local"; }
   S.listen("swaps",docs=>{ swaps=docs; recompute(); renderAll(); });
   S.listen("holidays",docs=>{ const m={}; docs.forEach(v=>{ if(v&&v.date) m[v.date]={off:!!v.off,name:v.name||""}; }); holDocs=m; recompute(); renderAll(); });
+  loadCalendar(); setInterval(loadCalendar, 30*60*1000);
+  S.listen("profLeaves",docs=>{ profLeaves=docs.filter(a=>a.from&&a.to&&PEOPLE[a.who]); renderAll(); });
   S.listen("absences",docs=>{ absences=docs.filter(a=>a.from&&a.to); recompute(); renderAll(); });
   renderAll();
 }
